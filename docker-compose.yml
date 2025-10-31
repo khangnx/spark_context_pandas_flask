@@ -1,0 +1,44 @@
+version: '3.8'
+services:
+  spark-master:
+    image: apache/spark:latest
+    container_name: spark-master
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
+    ports:
+      - "7077:7077"
+      - "8080:8080"
+    volumes:
+      - ./data:/data
+
+  spark-worker:
+    image: apache/spark:latest
+    container_name: spark-worker
+    depends_on:
+      - spark-master
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077"]
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./data:/data
+
+  postgres:
+    image: postgres:13
+    container_name: postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: sparkcontextdb
+    ports:
+      - "5432:5432"
+
+  app:
+    build: .
+    container_name: spark-app
+    depends_on:
+      - spark-master
+      - spark-worker
+      - postgres
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./data:/data
